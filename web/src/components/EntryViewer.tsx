@@ -138,7 +138,7 @@ function ImageStage({ src, alt }: { src: string; alt: string }) {
       </div>
       <div className="xv-zoom" role="group" aria-label="Zoom">
         <button type="button" className="icon-btn" onClick={() => zoomTo(z / 1.25)} disabled={z <= MIN_Z} aria-label="Zoom out"><Minus size={16} /></button>
-        <button type="button" className="xv-pct num" onClick={() => zoomTo(1)} aria-label="Fit to screen">{Math.round(z * 100)}%</button>
+        <button type="button" className="xv-pct num" onClick={() => zoomTo(1)} aria-label="Fit whole photo to screen">{z === 1 ? 'Fit' : `${Math.round(z * 100)}%`}</button>
         <button type="button" className="icon-btn" onClick={() => zoomTo(z * 1.25)} disabled={z >= MAX_Z} aria-label="Zoom in"><Plus size={16} /></button>
         <button type="button" className="icon-btn" onClick={() => zoomTo(z > 1 ? 1 : 2.5)} aria-label={z > 1 ? 'Fit to screen' : 'Zoom to 250%'}>{z > 1 ? <Minimize2 size={15} /> : <Maximize2 size={15} />}</button>
       </div>
