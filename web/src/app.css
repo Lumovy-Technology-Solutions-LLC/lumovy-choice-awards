@@ -307,3 +307,11 @@ table.simple{min-width:0}
   .xv-side .lightbox-side{padding:48px 16px 16px;min-height:0}
   .xv-tip{display:none}
 }
+
+/* after voting: the same list, frozen, with the submitted picks marked */
+.entry.frozen .entry-btn{cursor:zoom-in}
+.entry.frozen:not(.picked){opacity:.82}
+.rank-row button:disabled{cursor:default}
+.rank-row button:disabled:not([aria-pressed="true"]){opacity:.45}
+.rank-row button:disabled[aria-pressed="true"]{opacity:1}
+.slot:disabled{cursor:default;opacity:1}

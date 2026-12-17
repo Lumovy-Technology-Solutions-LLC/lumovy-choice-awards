@@ -52,7 +52,7 @@ Further down:
 4. The bar at the bottom shows your three slots. Click a filled slot to remove that pick.
 5. Not ready? Press **Save for later**. Your picks are waiting when you come back, and you can change them freely until you submit. **Saved picks that are never submitted before voting closes do not count.**
 6. When all three slots are filled, press **Review**. Check the picks, then **Submit my vote**.
-7. You see **"Thanks, your vote is in"** with your picks, and you get a confirmation email. **Votes are final.** You cannot vote again or change it.
+7. You see **"Thanks, your vote is in"** on the same list of entries you voted from, now frozen: your 1st, 2nd and 3rd picks are highlighted with a place badge, and every entry still shows its 1st / 2nd / 3rd buttons, greyed out and unclickable, with the place you chose filled in. You also get a confirmation email. **Votes are final.** You cannot vote again or change it.
 
 **Points:** 1st place gives your entry 3 points, 2nd gives 2, 3rd gives 1.
 
@@ -62,7 +62,7 @@ Further down:
 
 ## 4. After voting
 
-- **See my vote:** from the home screen or the voting link you can always look at your picks.
+- **See my vote:** from the home screen or the voting link you can always open the full entry list again with your picks highlighted (read-only) while voting is open. After voting closes, a simple summary of your three picks is shown instead.
 - **Results:** once HR publishes, you get an email. The results page shows the **winners podium** with names, entries and points, **Your vote** (your three picks, where each finished, and a Winner badge if it won), and a table of **every other entry** with its number, description, competitor and points.
 
 ## 5. Privacy in short

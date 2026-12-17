@@ -88,7 +88,11 @@ export default function Vote({ preview = false }: { preview?: boolean }) {
   const entries = entriesQ.data?.entries ?? [];
   const contest = entriesQ.data?.contest;
   const places = contest?.places ?? 3;
-  const rankOf = useMemo(() => { const m = new Map<number, number>(); Object.entries(picks).forEach(([r, e]) => m.set(e, Number(r))); return m; }, [picks]);
+  // Once the vote is submitted the same entry list stays on screen, frozen, with the submitted picks highlighted.
+  const mine: { rank: number; entry: Entry }[] | null = preview ? null : receipt ?? (ballotQ.data?.status === 'submitted' ? ballotQ.data.picks : null);
+  const locked = !!mine && !!entriesQ.data;
+  const shownPicks = useMemo<Record<number, number>>(() => (mine ? Object.fromEntries(mine.map((p) => [p.rank, p.entry.id])) : picks), [mine, picks]);
+  const rankOf = useMemo(() => { const m = new Map<number, number>(); Object.entries(shownPicks).forEach(([r, e]) => m.set(e, Number(r))); return m; }, [shownPicks]);
   const byId = useMemo(() => new Map(entries.map((e) => [e.id, e])), [entries]);
   const count = Object.keys(picks).length;
 
@@ -141,7 +145,7 @@ export default function Vote({ preview = false }: { preview?: boolean }) {
   if (entriesQ.isLoading || (!preview && ballotQ.isLoading)) return <div className="wrap"><PageLoader label="Loading entries…" /></div>;
 
   const submittedBallot = ballotQ.data?.status === 'submitted' ? ballotQ.data : null;
-  if (!preview && (receipt || submittedBallot)) {
+  if (!preview && (receipt || submittedBallot) && !locked) {
     const c = contest ?? ({ id: Number(id), name: 'Your vote' } as Contest);
     return <div className="wrap"><Receipt contest={c} picks={receipt ?? submittedBallot!.picks} /></div>;
   }
@@ -171,7 +175,7 @@ export default function Vote({ preview = false }: { preview?: boolean }) {
 
   const types = [...new Set(entries.map((e) => e.type))];
   const shown = filter === 'all' ? entries : entries.filter((e) => e.type === filter);
-  const slotEntry = (rank: number) => (picks[rank] ? byId.get(picks[rank]) : undefined);
+  const slotEntry = (rank: number) => (shownPicks[rank] ? byId.get(shownPicks[rank]) : undefined);
   const complete = count === places;
 
   return (
@@ -185,17 +189,23 @@ export default function Vote({ preview = false }: { preview?: boolean }) {
       <div className="vote-head">
         <div>
           {!preview && <Link to={`/contests/${id}`} className="hint row" style={{ gap: 4, marginBottom: 6 }}><ArrowLeft size={14} /> {contest.name}</Link>}
-          <h1>Pick your top {places}</h1>
-          <p className="hint" style={{ marginTop: 4 }}>{entries.length} entries · names are hidden so you vote for the work.</p>
+          <h1>{locked ? 'Your vote is in' : `Pick your top ${places}`}</h1>
+          <p className="hint" style={{ marginTop: 4 }}>{entries.length} entries · {locked ? 'your picks are highlighted below. Votes are final and cannot be changed.' : 'names are hidden so you vote for the work.'}</p>
         </div>
         <div className="row">
           {contest.status === 'live' || preview ? <Countdown compact endAt={contest.endAt} serverTime={entriesQ.data?.serverTime} onDone={onTimeUp} /> : null}
           <button className="btn btn-ghost btn-sm" onClick={() => setHow(true)}><HelpCircle size={15} /> How it works</button>
         </div>
       </div>
-      <div className="howto" style={{ marginBottom: 14 }}>
+      {locked && (
+        <div className="notice good" role="status" style={{ marginBottom: 14 }}>
+          <CheckCircle2 size={18} style={{ flex: 'none', marginTop: 1 }} />
+          <span><b>Thanks, your vote is in.</b> We have emailed you a copy. Here are all the entries again, with your picks marked. Nothing here can be changed.</span>
+        </div>
+      )}
+      {!locked && <div className="howto" style={{ marginBottom: 14 }}>
         <span><b>1st</b> = {places} points</span><span><b>2nd</b> = {places - 1} points</span><span><b>3rd</b> = 1 point</span><span>Tap a card to see it larger</span>
-      </div>
+      </div>}
       {types.length > 1 && (
         <div className="chips" role="group" aria-label="Filter entries by type" style={{ marginBottom: 16 }}>
           <button className="chip" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>All ({entries.length})</button>
@@ -211,7 +221,7 @@ export default function Vote({ preview = false }: { preview?: boolean }) {
             const r = rankOf.get(e.id);
             const TypeIcon = TYPE_ICON[e.type];
             return (
-              <article key={e.id} className={`entry ${r ? 'picked' : ''}`} aria-label={`${e.label}: ${e.title}`}>
+              <article key={e.id} className={`entry ${r ? 'picked' : ''} ${locked ? 'frozen' : ''}`} aria-label={`${e.label}: ${e.title}`}>
                 <button className="entry-img entry-btn" onClick={() => setView(e)} aria-label={`Open ${e.label}: ${e.title}`}>
                   <EntryThumb entry={e} />
                   <span className="entry-no">{e.label}</span>
@@ -223,7 +233,7 @@ export default function Vote({ preview = false }: { preview?: boolean }) {
                   <p className="entry-desc">{e.description}</p>
                   <div className="rank-row" role="group" aria-label={`Place for ${e.label}`}>
                     {Array.from({ length: places }, (_, i) => i + 1).map((rk) => (
-                      <button key={rk} aria-pressed={r === rk} onClick={() => setRank(e.id, rk)} aria-label={`${ordinal(rk)} place for ${e.label}${r === rk ? ' (selected)' : ''}`}>{ordinal(rk)}</button>
+                      <button key={rk} aria-pressed={r === rk} disabled={locked} onClick={() => setRank(e.id, rk)} aria-label={`${ordinal(rk)} place for ${e.label}${r === rk ? (locked ? ' (your vote)' : ' (selected)') : ''}`}>{ordinal(rk)}</button>
                     ))}
                   </div>
                 </div>
@@ -239,7 +249,7 @@ export default function Vote({ preview = false }: { preview?: boolean }) {
             {Array.from({ length: places }, (_, i) => i + 1).map((rk) => {
               const e = slotEntry(rk);
               return (
-                <button key={rk} className={`slot ${e ? 'filled' : 'slot-empty'}`} onClick={() => (e ? clearRank(rk) : undefined)} aria-label={e ? `${ordinal(rk)}: ${e.label}. Remove` : `${ordinal(rk)} place: empty`} title={e ? 'Click to remove' : undefined}>
+                <button key={rk} className={`slot ${e ? 'filled' : 'slot-empty'}`} disabled={locked} onClick={() => (e && !locked ? clearRank(rk) : undefined)} aria-label={e ? `${ordinal(rk)}: ${e.label}${locked ? '' : '. Remove'}` : `${ordinal(rk)} place: empty`} title={e && !locked ? 'Click to remove' : undefined}>
                   <span className={`slot-ic ${RANK_CLASS[rk] || 'r3'}`}>{ordinal(rk)}</span>
                   <span className="slot-t"><b>{e ? e.label : 'Empty'}</b><span>{e ? e.title : `Pick ${ordinal(rk)}`}</span></span>
                 </button>
@@ -247,9 +257,14 @@ export default function Vote({ preview = false }: { preview?: boolean }) {
             })}
           </div>
           <div className="ballot-actions">
-            {savedAt && !dirty && <span className="saved-note">Saved</span>}
-            <button className="btn btn-glass" onClick={saveForLater} disabled={saving || (!preview && count === 0)}><Save size={15} /> Save for later</button>
-            <button className="btn btn-accent" disabled={!complete} onClick={() => setReview(true)} title={complete ? '' : `Pick ${places} entries to continue`}><Send size={15} /> Review</button>
+            {locked ? <>
+              <span className="saved-note"><Lock size={12} style={{ verticalAlign: -1 }} /> Vote submitted · final</span>
+              <Link className="btn btn-glass" to={`/contests/${id}`}>Back to contest</Link>
+            </> : <>
+              {savedAt && !dirty && <span className="saved-note">Saved</span>}
+              <button className="btn btn-glass" onClick={saveForLater} disabled={saving || (!preview && count === 0)}><Save size={15} /> Save for later</button>
+              <button className="btn btn-accent" disabled={!complete} onClick={() => setReview(true)} title={complete ? '' : `Pick ${places} entries to continue`}><Send size={15} /> Review</button>
+            </>}
           </div>
         </div>
       )}
@@ -258,10 +273,10 @@ export default function Vote({ preview = false }: { preview?: boolean }) {
         <EntryViewer entry={view} onClose={() => setView(null)}
           footer={
             <div className="stack" style={{ marginTop: 'auto' }}>
-              <div className="hint">Choose a place for this entry</div>
+              <div className="hint">{locked ? <><Lock size={12} style={{ verticalAlign: -1 }} /> Your vote is final{rankOf.get(view.id) ? `: you picked this ${ordinal(rankOf.get(view.id)!)}` : ''}</> : 'Choose a place for this entry'}</div>
               <div className="rank-row" role="group" aria-label={`Place for ${view.label}`}>
                 {Array.from({ length: places }, (_, i) => i + 1).map((rk) => (
-                  <button key={rk} aria-pressed={rankOf.get(view.id) === rk} onClick={() => setRank(view.id, rk)}>{ordinal(rk)}</button>
+                  <button key={rk} aria-pressed={rankOf.get(view.id) === rk} disabled={locked} onClick={() => setRank(view.id, rk)}>{ordinal(rk)}</button>
                 ))}
               </div>
             </div>
